@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Vape Shop Mini App</title>
+<script>document.write('<scr' + 'ipt src="https://telegram.org' + 'js/telegram-web-app.js"></scr' + 'ipt>');</script>
+<style>
+:root { --bg: #0d0d0d; --card-bg: #171717; --text: #ffffff; --text-muted: #8e8e93; --border: #2c2c2e; --accent: #ffffff; --accent-text: #000000; }
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+body { background-color: var(--bg); color: var(--text); padding-bottom: 85px; }
+header { padding: 16px; border-bottom: 1px solid var(--border); }
+.shop-title { font-size: 18px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; }
+.shop-sub { font-size: 11px; color: var(--text-muted); letter-spacing: 2px; margin-top: 2px; text-transform: uppercase; }
+.search-box { padding: 12px 16px 8px; }
+.search-input { width: 100%; background: var(--card-bg); border: 1px solid var(--border); color: var(--text); padding: 12px 16px; border-radius: 20px; font-size: 14px; outline: none; }
+.filters-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
+.filters-row::-webkit-scrollbar { display: none; }
+.chip { background: transparent; border: 1px solid var(--border); color: var(--text); padding: 6px 14px; border-radius: 16px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+.chip.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+.section-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 16px 12px; }
+.section-title { font-size: 14px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; color: #e5e5ea; }
+.items-count { font-size: 12px; color: var(--text-muted); }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 0 16px; }
+.card { background: var(--card-bg); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; border: 1px solid #222; }
+.card-img-wrap { position: relative; width: 100%; padding-top: 105%; background: #1f1f1f; }
+.card-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.fav-btn { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.5); border: none; color: #fff; font-size: 16px; cursor: pointer; }
+.fav-btn.active { color: #ff3b30; }
+.card-body { padding: 10px; display: flex; flex-direction: column; flex-grow: 1; justify-content: space-between; }
+.card-title { font-size: 13px; font-weight: 600; line-height: 1.3; margin-bottom: 4px; text-transform: uppercase; }
+.card-meta { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.card-price { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+.add-btn { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--text); padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; cursor: pointer; }
+.add-btn.in-cart { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.page { display: none; }
+.page.active { display: block; }
+.cart-list { padding: 0 16px; display: flex; flex-direction: column; gap: 10px; }
+.cart-item { display: flex; gap: 12px; background: var(--card-bg); padding: 10px; border-radius: 12px; align-items: center; }
+.cart-item img { width: 60px; height: 60px; border-radius: 8px; object-fit: cover; }
+.cart-item-info { flex-grow: 1; }
+.remove-btn { background: none; border: none; color: #ff3b30; font-size: 13px; cursor: pointer; }
+.checkout-box { padding: 16px; }
+.checkout-btn { width: 100%; background: var(--accent); color: var(--accent-text); border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.empty-msg { text-align: center; color: var(--text-muted); padding: 30px 16px; font-size: 14px; grid-column: span 2; }
+.bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: #121212; border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 10px 0 16px; z-index: 100; }
+.nav-item { background: none; border: none; color: var(--text-muted); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer; position: relative; }
+.nav-item.active { color: var(--text); font-weight: 600; }
+.nav-icon { font-size: 18px; }
+.badge { position: absolute; top: -4px; right: -8px; background: #fff; color: #000; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; }
+</style>
+</head>
+<body>
+<header>
+<div class="shop-title" id="shopTitle">VAPE CLOUD</div>
+<div class="shop-sub" id="shopSub">LIQUIDS & POD SYSTEMS • 18+</div>
+</header>
+
+<div id="page-catalog" class="page active">
+<div class="search-box"><input type="text" class="search-input" id="searchInput" placeholder="Поиск по вкусу, бренду или названию..."></div>
+<div class="filters-row" id="categoryFilters"></div>
+<div class="filters-row" id="strengthFilters"></div>
+<div class="section-header"><div class="section-title">АССОРТИМЕНТ</div><div class="items-count" id="itemsCount">Загрузка...</div></div>
+<div class="grid" id="catalogGrid"></div>
+</div>
+
+<div id="page-cart" class="page">
+<div class="section-header"><div class="section-title">КОРЗИНА</div></div>
+<div class="cart-list" id="cartList"></div>
+<div class="checkout-box" id="checkoutBox" style="display:none;"><button class="checkout-btn" onclick="checkout()">ОФОРМИТЬ ЗАКАЗ В TELEGRAM</button></div>
+</div>
+
+<div id="page-fav" class="page">
+<div class="section-header"><div class="section-title">ИЗБРАННОЕ</div></div>
+<div class="grid" id="favGrid"></div>
+</div>
+
+<div id="productModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:999;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)this.style.display='none'">
+  <div style="background:#171717;border:1px solid #2c2c2e;border-radius:16px;width:100%;max-width:380px;max-height:88vh;overflow-y:auto;position:relative;">
+    <button onclick="document.getElementById('productModal').style.display='none'" style="position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,0.7);border:none;color:#fff;font-size:18px;cursor:pointer;z-index:2;">✕</button>
+    <img id="mImg" src="" style="width:100%;aspect-ratio:1/1;object-fit:cover;background:#1f1f1f;">
+    <div style="padding:16px;">
+      <div id="mTitle" style="font-size:17px;font-weight:800;text-transform:uppercase;margin-bottom:4px;"></div>
+      <div id="mMeta" style="font-size:13px;color:#8e8e93;margin-bottom:8px;"></div>
+      <div id="mPrice" style="font-size:16px;font-weight:700;margin-bottom:14px;"></div>
+      <div style="font-size:11px;color:#8e8e93;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;">Описание вкуса и характеристики</div>
+      <div id="mDesc" style="font-size:13px;color:#e5e5ea;line-height:1.5;white-space:pre-line;background:#0d0d0d;padding:12px;border-radius:10px;border:1px solid #2c2c2e;margin-bottom:16px;"></div>
+      <button id="mCartBtn" style="width:100%;padding:14px;border-radius:12px;font-size:14px;font-weight:700;text-transform:uppercase;cursor:pointer;"></button>
+    </div>
+  </div>
+</div>
+
+<div id="page-profile" class="page">
+  <div style="display:flex;flex-direction:column;align-items:center;padding:28px 16px 20px;">
+    <div id="userAvatar" style="width:76px;height:76px;border-radius:50%;background:#2c2c2e;display:flex;align-items:center;justify-content:center;font-size:34px;margin-bottom:12px;overflow:hidden;">👤</div>
+    <div id="userName" style="font-size:18px;font-weight:700;margin-bottom:2px;">Покупатель</div>
+    <div id="userHandle" style="font-size:14px;color:#8e8e93;margin-bottom:4px;">@username</div>
+    <div id="userId" style="font-size:12px;color:#636366;font-family:monospace;">Telegram ID: —</div>
+  </div>
+  <div class="section-header"><div class="section-title">ИСТОРИЯ ЗАКАЗОВ</div></div>
+  <div id="historyList" style="padding:0 16px;display:flex;flex-direction:column;gap:10px;"></div>
+</div>
+
+<nav class="bottom-nav">
+<button class="nav-item active" onclick="switchTab('catalog', this)"><span class="nav-icon">⊞</span><span>Каталог</span></button>
+<button class="nav-item" onclick="switchTab('cart', this)"><span class="nav-icon">🛒</span><span>Корзина</span><span class="badge" id="cartBadge" style="display:none;">0</span></button>
+<button class="nav-item" onclick="switchTab('fav', this)"><span class="nav-icon">♡</span><span>Избранное</span></button>
+<button class="nav-item" onclick="switchTab('profile', this)"><span class="nav-icon">👤</span><span>Профиль</span></button>
+</nav>
+<script>
+const SHOP_NAME = "VAPE CLOUD";
+const SHOP_SUBTITLE = "LIQUIDS & POD SYSTEMS • 18+";
+const MANAGER_USERNAME = "Jameson1337";
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQhHMebVQlz6pSdkPZ5_W6B0wQ3D1EInk09ftnCWZfZzWrsva1bZs0HQXJkwltu7Mn1f9AXYFtOBRR8/pub?gid=0&single=true&output=csv";
+
+document.getElementById('shopTitle').innerText = SHOP_NAME;
+document.getElementById('shopSub').innerText = SHOP_SUBTITLE;
+
+let orderHistory = JSON.parse(localStorage.getItem('vapeOrderHistory') || '[]');
+if (window.Telegram && window.Telegram.WebApp) window.Telegram.WebApp.expand();
+let u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+if (!u && window.location.hash) {
+  try {
+    const hashParams = new URLSearchParams(window.location.hash.slice(1));
+    const webAppData = new URLSearchParams(hashParams.get('tgWebAppData') || '');
+    if (webAppData.get('user')) u = JSON.parse(webAppData.get('user'));
+  } catch (e) {}
+}
+if (u) {
+  document.getElementById('userName').innerText = [u.first_name, u.last_name].filter(Boolean).join(' ');
+  document.getElementById('userHandle').innerText = u.username ? '@' + u.username : 'Без юзернейма';
+  document.getElementById('userId').innerText = 'Telegram ID: ' + u.id;
+  if (u.photo_url) document.getElementById('userAvatar').innerHTML = '<img src="' + u.photo_url + '" style="width:100%;height:100%;object-fit:cover;">';
+}
+
+let allProducts = [], cart = [], favs = [], selectedCategory = 'Все', selectedStrength = 'Все', searchQuery = '';
+
+function parseCSV(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+  const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
+  return lines.slice(1).map((line, index) => {
+    const values = line.split(',');
+    let obj = { id: index };
+    headers.forEach((h, i) => { obj[h] = (values[i] || '').trim().replace(/^"|"$/g, ''); });
+    return obj;
+  });
+}
+
+async function loadProducts() {
+  try {
+    const res = await fetch(SHEET_CSV_URL);
+    const csvText = await res.text();
+    const parsed = parseCSV(csvText);
+    allProducts = parsed.filter(item => item['Статус'] && item['Статус'].toLowerCase().includes('наличии'));
+    renderFilters(); renderCatalog();
+  } catch (e) { document.getElementById('itemsCount').innerText = 'Ошибка загрузки'; }
+}
+
+function renderFilters() {
+  const cats = ['Все', ...new Set(allProducts.map(p => p['Категория']).filter(Boolean))];
+  const strengths = ['Все', ...new Set(allProducts.map(p => p['Крепость']).filter(Boolean))];
+  document.getElementById('categoryFilters').innerHTML = cats.map(c => `<button class="chip ${c === selectedCategory ? 'active' : ''}" onclick="setCat('${c}')">${c}</button>`).join('');
+  document.getElementById('strengthFilters').innerHTML = strengths.map(s => `<button class="chip ${s === selectedStrength ? 'active' : ''}" onclick="setStr('${s}')">${s}</button>`).join('');
+}
+
+function setCat(c) { selectedCategory = c; renderFilters(); renderCatalog(); }
+function setStr(s) { selectedStrength = s; renderFilters(); renderCatalog(); }
+document.getElementById('searchInput').addEventListener('input', e => { searchQuery = e.target.value.toLowerCase(); renderCatalog(); });
+
+function createCardHTML(item) {
+  const isFav = favs.includes(item.id), inCart = cart.includes(item.id);
+  const imgUrl = item['Фото'] || 'https://placehold.co';
+  return `<div class="card"><div class="card-img-wrap" onclick="openProduct(${item.id})" style="cursor:pointer;"><img class="card-img" src="${imgUrl}" onerror="this.src='https://placehold.co'"><button class="fav-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation();toggleFav(${item.id})">${isFav ? '♥' : '♡'}</button></div><div class="card-body"><div><div class="card-title" onclick="openProduct(${item.id})" style="cursor:pointer;">${item['Название']}</div><div class="card-meta">${item['Крепость']} • ${item['Объем']}</div><div class="card-price">${item['Цена']}</div></div><button class="add-btn ${inCart ? 'in-cart' : ''}" onclick="toggleCart(${item.id})">${inCart ? 'В КОРЗИНЕ ✓' : 'В КОРЗИНУ'}</button></div></div>`;
+}
+
+function renderCatalog() {
+  const filtered = allProducts.filter(p => (selectedCategory === 'Все' || p['Категория'] === selectedCategory) && (selectedStrength === 'Все' || p['Крепость'] === selectedStrength) && (p['Название'] + ' ' + p['Бренд'] + ' ' + (p['Описание'] || '')).toLowerCase().includes(searchQuery));
+  document.getElementById('itemsCount').innerText = `Показано: ${filtered.length}`;
+  document.getElementById('catalogGrid').innerHTML = filtered.length ? filtered.map(createCardHTML).join('') : '<div class="empty-msg">Ничего не найдено</div>';
+}
+function openProduct(id) {
+  const item = allProducts.find(p => p.id === id);
+  if (!item) return;
+  document.getElementById('mImg').src = item['Фото'] || 'https://placehold.co';
+  document.getElementById('mTitle').innerText = item['Название'];
+  document.getElementById('mMeta').innerText = `Бренд: ${item['Бренд'] || '—'} • ${item['Крепость']} • ${item['Объем']}`;
+  document.getElementById('mPrice').innerText = item['Цена'];
+  document.getElementById('mDesc').innerText = item['Описание'] || 'Подробное описание вкуса уточняйте у менеджера.';
+  const btn = document.getElementById('mCartBtn');
+  const updateModalBtn = () => {
+    const inCart = cart.includes(id);
+    btn.innerText = inCart ? 'В КОРЗИНЕ ✓ (УБРАТЬ)' : 'ДОБАВИТЬ В КОРЗИНУ';
+    btn.style.background = inCart ? '#2c2c2e' : '#ffffff';
+    btn.style.color = inCart ? '#ffffff' : '#000000';
+    btn.style.border = 'none';
+  };
+  updateModalBtn();
+  btn.onclick = () => { toggleCart(id); updateModalBtn(); };
+  document.getElementById('productModal').style.display = 'flex';
+}
+
+function toggleFav(id) { favs = favs.includes(id) ? favs.filter(i => i !== id) : [...favs, id]; renderCatalog(); renderFavs(); }
+function toggleCart(id) { cart = cart.includes(id) ? cart.filter(i => i !== id) : [...cart, id]; renderCatalog(); renderFavs(); renderCart(); updateBadge(); }
+function updateBadge() { const b = document.getElementById('cartBadge'); b.innerText = cart.length; b.style.display = cart.length ? 'block' : 'none'; }
+
+function renderCart() {
+  const items = allProducts.filter(p => cart.includes(p.id));
+  document.getElementById('checkoutBox').style.display = items.length ? 'block' : 'none';
+  document.getElementById('cartList').innerHTML = items.length ? items.map(i => `<div class="cart-item"><img src="${i['Фото']}"><div class="cart-item-info"><div class="card-title">${i['Название']}</div><div class="card-meta">${i['Крепость']} • ${i['Объем']} | ${i['Цена']}</div></div><button class="remove-btn" onclick="toggleCart(${i.id})">Удалить</button></div>`).join('') : '<div class="empty-msg">Корзина пока пуста</div>';
+}
+
+function renderFavs() { const items = allProducts.filter(p => favs.includes(p.id)); document.getElementById('favGrid').innerHTML = items.length ? items.map(createCardHTML).join('') : '<div class="empty-msg">В избранном пусто</div>'; }
+
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  list.innerHTML = orderHistory.length ? orderHistory.map(o => `<div style="background:#171717;border:1px solid #222;border-radius:12px;padding:12px;"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:6px;"><span>Заказ #${o.id}</span><span style="color:#8e8e93;font-weight:400;font-size:12px;">${o.date}</span></div><div style="font-size:12px;color:#d1d1d6;line-height:1.4;">${o.items}</div></div>`).join('') : '<div style="color:#8e8e93;font-size:14px;padding:10px 0;">У вас пока нет заказов.</div>';
+}
+
+function checkout() {
+  const items = allProducts.filter(p => cart.includes(p.id));
+  const orderId = Math.floor(1000 + Math.random() * 9000);
+  const summary = items.map(i => `${i['Название']} (${i['Крепость']}, ${i['Объем']}) — ${i['Цена']}`).join(', ');
+  const orderText = `Привет! Заказ #${orderId} (${SHOP_NAME}):\n\n` + items.map((i, idx) => `${idx + 1}. ${i['Название']} (${i['Крепость']}, ${i['Объем']}) — ${i['Цена']}`).join('\n');
+  const tgUrl = "https://t.me/" + MANAGER_USERNAME + "?text=" + encodeURIComponent(orderText);
+
+  orderHistory.unshift({ id: orderId, date: new Date().toLocaleDateString('ru-RU'), items: summary });
+  localStorage.setItem('vapeOrderHistory', JSON.stringify(orderHistory));
+
+  const oldModal = document.getElementById('orderModal');
+  if (oldModal) oldModal.remove();
+  const modal = document.createElement('div');
+  modal.id = 'orderModal';
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  modal.innerHTML = `<div style="background:#171717;border:1px solid #2c2c2e;border-radius:16px;padding:20px;width:100%;max-width:360px;text-align:center;"><div style="font-size:18px;font-weight:800;margin-bottom:6px;">ЗАКАЗ #${orderId}</div><div style="font-size:13px;color:#8e8e93;margin-bottom:14px;">Заказ сохранен в историю профиля. Нажмите кнопку ниже, чтобы отправить его менеджеру:</div><div style="background:#0d0d0d;border:1px solid #2c2c2e;border-radius:10px;padding:12px;font-size:12px;text-align:left;white-space:pre-line;margin-bottom:16px;color:#e5e5ea;">${orderText}</div><button id="sendTgBtn" style="width:100%;background:#ffffff;color:#000000;border:none;padding:14px;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;">ОТПРАВИТЬ МЕНЕДЖЕРУ ↗</button><button onclick="document.getElementById('orderModal').remove()" style="background:none;border:none;color:#8e8e93;font-size:13px;padding:6px;cursor:pointer;">Закрыть</button></div>`;
+  document.body.appendChild(modal);
+
+  document.getElementById('sendTgBtn').onclick = () => {
+    if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+      window.Telegram.WebApp.openTelegramLink(tgUrl);
+    } else {
+      window.open(tgUrl, '_blank');
+    }
+  };
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + tab).classList.add('active');
+  btn.classList.add('active');
+  if (tab === 'cart') renderCart();
+  if (tab === 'fav') renderFavs();
+  if (tab === 'profile') renderHistory();
+}
+
+loadProducts();
+</script>
+</body>
+</html>
